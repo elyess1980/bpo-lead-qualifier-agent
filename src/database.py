@@ -124,3 +124,18 @@ def fetch_daily_summary(db_path: str) -> dict[str, Any]:
         "by_tier": {row["tier"]: row["cnt"] for row in tier_rows},
         "by_status": {row["status"]: row["cnt"] for row in status_rows},
     }
+
+def get_known_lead_ids(db_path: str) -> set[str]:
+    """Retourne l'ensemble des lead_id déjà présents dans la table leads."""
+    with get_connection(db_path) as conn:
+        rows = conn.execute("SELECT lead_id FROM leads").fetchall()
+        return {str(row["lead_id"]).strip() for row in rows if row["lead_id"]}
+
+
+def filter_unprocessed_leads(db_path: str, leads: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filtre une liste de leads pour ne garder que ceux absents de SQLite."""
+    known_ids = get_known_lead_ids(db_path)
+    return [
+        lead for lead in leads
+        if str(lead.get("lead_id", "")).strip() not in known_ids
+    ]
